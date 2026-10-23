@@ -64,6 +64,7 @@ public class UplayStormPlugin : ServerPlugin<StormSettings>
 
         try
         {
+            _receivePort = session.Server.Port;
             handler(e.Data, src);
         }
         catch (Exception ex)
@@ -72,11 +73,18 @@ public class UplayStormPlugin : ServerPlugin<StormSettings>
                         + "this WILL look like the clients not connecting",
                 session.Server.Port, src);
         }
+        finally
+        {
+            _receivePort = 0;
+        }
     }
+
+    [ThreadStatic]
+    private static int _receivePort;
 
     private static void SendTo(byte[] payload, IPEndPoint dst)
     {
-        foreach (var model in ServerController.Servers)
+        foreach (var model in ServerController.Servers.OrderBy(m => m.Port == _receivePort ? 0 : 1))
         {
             if (!model.IsUdp || model.Server is not CoreUdpServer udp) continue;
             if (udp.Sessions.TryGetValue(dst, out var session))
